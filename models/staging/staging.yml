@@ -1,0 +1,731 @@
+
+version: 2
+
+models:
+  - name: stg_member_master
+    description: "Deduplicated, cleansed MEMBER_MASTER from CU_RAW.CORE (latest record per MEMBER_ID)."
+    columns:
+      - name: member_id
+        tests:
+          - unique
+          - not_null
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['FUTURE_MEMBERSHIP_DATE', 'TERMINATION_BEFORE_MEMBERSHIP', 'VALID']
+
+  - name: stg_share_account
+    description: "Deduplicated, cleansed SHARE_ACCOUNT from CU_RAW.CORE (latest record per ACCOUNT_ID)."
+    columns:
+      - name: account_id
+        tests:
+          - unique
+          - not_null
+      - name: member_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_member_master')
+                field: member_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['NEGATIVE_LEDGER_BALANCE', 'VALID']
+
+  - name: stg_account_transaction
+    description: "Deduplicated, cleansed ACCOUNT_TRANSACTION from CU_RAW.CORE (latest record per TRANSACTION_ID)."
+    columns:
+      - name: transaction_id
+        tests:
+          - unique
+          - not_null
+      - name: account_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_share_account')
+                field: account_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['VALID']
+
+  - name: stg_account_hold
+    description: "Deduplicated, cleansed ACCOUNT_HOLD from CU_RAW.CORE (latest record per HOLD_ID)."
+    columns:
+      - name: hold_id
+        tests:
+          - unique
+          - not_null
+      - name: account_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_share_account')
+                field: account_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['INVALID_HOLD_DATES', 'VALID']
+
+  - name: stg_deposit_interest
+    description: "Deduplicated, cleansed DEPOSIT_INTEREST from CU_RAW.CORE (latest record per INTEREST_ID)."
+    columns:
+      - name: interest_id
+        tests:
+          - unique
+          - not_null
+      - name: account_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_share_account')
+                field: account_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['VALID']
+
+  - name: stg_loan_application
+    description: "Deduplicated, cleansed LOAN_APPLICATION from CU_RAW.LENDING (latest record per APPLICATION_ID)."
+    columns:
+      - name: application_id
+        tests:
+          - unique
+          - not_null
+      - name: member_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_member_master')
+                field: member_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['VALID']
+
+  - name: stg_underwriting_decision
+    description: "Deduplicated, cleansed UNDERWRITING_DECISION from CU_RAW.LENDING (latest record per DECISION_ID)."
+    columns:
+      - name: decision_id
+        tests:
+          - unique
+          - not_null
+      - name: application_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_loan_application')
+                field: application_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['VALID']
+
+  - name: stg_loan_funding
+    description: "Deduplicated, cleansed LOAN_FUNDING from CU_RAW.LENDING (latest record per FUNDING_ID)."
+    columns:
+      - name: funding_id
+        tests:
+          - unique
+          - not_null
+      - name: application_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_loan_application')
+                field: application_id
+              config:
+                severity: warn
+      - name: loan_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_loan_account')
+                field: loan_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['VALID']
+
+  - name: stg_loan_account
+    description: "Deduplicated, cleansed LOAN_ACCOUNT from CU_RAW.LENDING (latest record per LOAN_ID)."
+    columns:
+      - name: loan_id
+        tests:
+          - unique
+          - not_null
+      - name: member_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_member_master')
+                field: member_id
+              config:
+                severity: warn
+      - name: application_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_loan_application')
+                field: application_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['NEGATIVE_DPD', 'NEGATIVE_PRINCIPAL', 'CLOSED_WITH_BALANCE', 'VALID']
+
+  - name: stg_loan_payment
+    description: "Deduplicated, cleansed LOAN_PAYMENT from CU_RAW.LENDING (latest record per PAYMENT_ID)."
+    columns:
+      - name: payment_id
+        tests:
+          - unique
+          - not_null
+      - name: loan_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_loan_account')
+                field: loan_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['PAYMENT_NOT_BALANCED', 'VALID']
+
+  - name: stg_payment_schedule
+    description: "Deduplicated, cleansed PAYMENT_SCHEDULE from CU_RAW.LENDING (latest record per SCHEDULE_ID)."
+    columns:
+      - name: schedule_id
+        tests:
+          - unique
+          - not_null
+      - name: loan_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_loan_account')
+                field: loan_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['VALID']
+
+  - name: stg_loan_status_history
+    description: "Deduplicated, cleansed LOAN_STATUS_HISTORY from CU_RAW.LENDING (latest record per STATUS_HISTORY_ID)."
+    columns:
+      - name: status_history_id
+        tests:
+          - unique
+          - not_null
+      - name: loan_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_loan_account')
+                field: loan_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['VALID']
+
+  - name: stg_credit_bureau_score
+    description: "Deduplicated, cleansed CREDIT_BUREAU_SCORE from CU_RAW.LENDING (latest record per SCORE_ID)."
+    columns:
+      - name: score_id
+        tests:
+          - unique
+          - not_null
+      - name: member_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_member_master')
+                field: member_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['SCORE_OUT_OF_RANGE', 'VALID']
+
+  - name: stg_collection_activity
+    description: "Deduplicated, cleansed COLLECTION_ACTIVITY from CU_RAW.LENDING (latest record per ACTIVITY_ID)."
+    columns:
+      - name: activity_id
+        tests:
+          - unique
+          - not_null
+      - name: loan_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_loan_account')
+                field: loan_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['VALID']
+
+  - name: stg_loan_chargeoff
+    description: "Deduplicated, cleansed LOAN_CHARGEOFF from CU_RAW.LENDING (latest record per CHARGEOFF_ID)."
+    columns:
+      - name: chargeoff_id
+        tests:
+          - unique
+          - not_null
+      - name: loan_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_loan_account')
+                field: loan_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['VALID']
+
+  - name: stg_loan_recovery
+    description: "Deduplicated, cleansed LOAN_RECOVERY from CU_RAW.LENDING (latest record per RECOVERY_ID)."
+    columns:
+      - name: recovery_id
+        tests:
+          - unique
+          - not_null
+      - name: loan_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_loan_account')
+                field: loan_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['NEGATIVE_RECOVERY', 'VALID']
+
+  - name: stg_loan_expense
+    description: "Deduplicated, cleansed LOAN_EXPENSE from CU_RAW.LENDING (latest record per EXPENSE_ID)."
+    columns:
+      - name: expense_id
+        tests:
+          - unique
+          - not_null
+      - name: loan_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_loan_account')
+                field: loan_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['VALID']
+
+  - name: stg_crm_contact
+    description: "Deduplicated, cleansed CRM_CONTACT from CU_RAW.CRM (latest record per CONTACT_ID)."
+    columns:
+      - name: contact_id
+        tests:
+          - unique
+          - not_null
+      - name: member_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_member_master')
+                field: member_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['VALID']
+
+  - name: stg_campaign
+    description: "Deduplicated, cleansed CAMPAIGN from CU_RAW.CRM (latest record per CAMPAIGN_ID)."
+    columns:
+      - name: campaign_id
+        tests:
+          - unique
+          - not_null
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['VALID']
+
+  - name: stg_campaign_response
+    description: "Deduplicated, cleansed CAMPAIGN_RESPONSE from CU_RAW.CRM (latest record per RESPONSE_ID)."
+    columns:
+      - name: response_id
+        tests:
+          - unique
+          - not_null
+      - name: campaign_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_campaign')
+                field: campaign_id
+              config:
+                severity: warn
+      - name: contact_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_crm_contact')
+                field: contact_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['VALID']
+
+  - name: stg_digital_activity
+    description: "Deduplicated, cleansed DIGITAL_ACTIVITY from CU_RAW.DIGITAL (latest record per ACTIVITY_ID)."
+    columns:
+      - name: activity_id
+        tests:
+          - unique
+          - not_null
+      - name: member_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_member_master')
+                field: member_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['VALID']
+
+  - name: stg_digital_product_usage
+    description: "Deduplicated, cleansed DIGITAL_PRODUCT_USAGE from CU_RAW.DIGITAL (latest record per USAGE_ID)."
+    columns:
+      - name: usage_id
+        tests:
+          - unique
+          - not_null
+      - name: member_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_member_master')
+                field: member_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['VALID']
+
+  - name: stg_gl_account_master
+    description: "Deduplicated, cleansed GL_ACCOUNT_MASTER from CU_RAW.FINANCE (latest record per GL_ACCOUNT_ID)."
+    columns:
+      - name: gl_account_id
+        tests:
+          - unique
+          - not_null
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['VALID']
+
+  - name: stg_gl_balance
+    description: "Deduplicated, cleansed GL_BALANCE from CU_RAW.FINANCE (latest record per GL_BALANCE_ID)."
+    columns:
+      - name: gl_balance_id
+        tests:
+          - unique
+          - not_null
+      - name: gl_account_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_gl_account_master')
+                field: gl_account_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['VALID']
+
+  - name: stg_regulatory_account_mapping
+    description: "Deduplicated, cleansed REGULATORY_ACCOUNT_MAPPING from CU_RAW.FINANCE (latest record per MAPPING_ID)."
+    columns:
+      - name: mapping_id
+        tests:
+          - unique
+          - not_null
+      - name: gl_account_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_gl_account_master')
+                field: gl_account_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['VALID']
+
+  - name: stg_income_statement_line
+    description: "Deduplicated, cleansed INCOME_STATEMENT_LINE from CU_RAW.FINANCE (latest record per INCOME_LINE_ID)."
+    columns:
+      - name: income_line_id
+        tests:
+          - unique
+          - not_null
+      - name: gl_account_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_gl_account_master')
+                field: gl_account_id
+              config:
+                severity: warn
+      - name: _src_loaded_at
+        tests:
+          - not_null
+      - name: _row_hash
+        tests:
+          - not_null
+      - name: _dq_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['VALID']

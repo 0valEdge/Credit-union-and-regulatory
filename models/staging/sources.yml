@@ -1,0 +1,339 @@
+version: 2
+
+sources:
+  - name: core
+    database: CU_RAW
+    schema: CORE
+    description: "Raw CORE tables in CU_RAW"
+    config: 
+        loaded_at_field: _loaded_at
+        freshness:
+          warn_after: {count: 24, period: hour}
+          error_after: {count: 48, period: hour}
+    tables:
+      - name: member_master
+        identifier: MEMBER_MASTER
+        columns:
+          - name: member_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: share_account
+        identifier: SHARE_ACCOUNT
+        columns:
+          - name: account_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: account_transaction
+        identifier: ACCOUNT_TRANSACTION
+        columns:
+          - name: transaction_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: account_hold
+        identifier: ACCOUNT_HOLD
+        columns:
+          - name: hold_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: deposit_interest
+        identifier: DEPOSIT_INTEREST
+        columns:
+          - name: interest_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+  - name: lending
+    database: CU_RAW
+    schema: LENDING
+    description: "Raw LENDING tables in CU_RAW"
+    config: 
+        loaded_at_field: _loaded_at
+        freshness:
+          warn_after: {count: 24, period: hour}
+          error_after: {count: 48, period: hour}
+    tables:
+      - name: loan_application
+        identifier: LOAN_APPLICATION
+        columns:
+          - name: application_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: underwriting_decision
+        identifier: UNDERWRITING_DECISION
+        columns:
+          - name: decision_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: loan_funding
+        identifier: LOAN_FUNDING
+        columns:
+          - name: funding_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: loan_account
+        identifier: LOAN_ACCOUNT
+        columns:
+          - name: loan_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: loan_payment
+        identifier: LOAN_PAYMENT
+        columns:
+          - name: payment_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: payment_schedule
+        identifier: PAYMENT_SCHEDULE
+        columns:
+          - name: schedule_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: loan_status_history
+        identifier: LOAN_STATUS_HISTORY
+        columns:
+          - name: status_history_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: credit_bureau_score
+        identifier: CREDIT_BUREAU_SCORE
+        columns:
+          - name: score_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: collection_activity
+        identifier: COLLECTION_ACTIVITY
+        columns:
+          - name: activity_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: loan_chargeoff
+        identifier: LOAN_CHARGEOFF
+        columns:
+          - name: chargeoff_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: loan_recovery
+        identifier: LOAN_RECOVERY
+        columns:
+          - name: recovery_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: loan_expense
+        identifier: LOAN_EXPENSE
+        columns:
+          - name: expense_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+  - name: crm
+    database: CU_RAW
+    schema: CRM
+    description: "Raw CRM tables in CU_RAW"
+    config: 
+        loaded_at_field: _loaded_at
+        freshness:
+          warn_after: {count: 24, period: hour}
+          error_after: {count: 48, period: hour}
+    tables:
+      - name: crm_contact
+        identifier: CRM_CONTACT
+        columns:
+          - name: contact_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: campaign
+        identifier: CAMPAIGN
+        columns:
+          - name: campaign_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: campaign_response
+        identifier: CAMPAIGN_RESPONSE
+        columns:
+          - name: response_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+  - name: digital
+    database: CU_RAW
+    schema: DIGITAL
+    description: "Raw DIGITAL tables in CU_RAW"
+    config: 
+        loaded_at_field: _loaded_at
+        freshness:
+          warn_after: {count: 24, period: hour}
+          error_after: {count: 48, period: hour}
+    tables:
+      - name: digital_activity
+        identifier: DIGITAL_ACTIVITY
+        columns:
+          - name: activity_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: digital_product_usage
+        identifier: DIGITAL_PRODUCT_USAGE
+        columns:
+          - name: usage_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+  - name: finance
+    database: CU_RAW
+    schema: FINANCE
+    description: "Raw FINANCE tables in CU_RAW"
+    config: 
+        loaded_at_field: _loaded_at
+        freshness:
+          warn_after: {count: 24, period: hour}
+          error_after: {count: 48, period: hour}
+    tables:
+      - name: gl_account_master
+        identifier: GL_ACCOUNT_MASTER
+        columns:
+          - name: gl_account_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: gl_balance
+        identifier: GL_BALANCE
+        columns:
+          - name: gl_balance_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: regulatory_account_mapping
+        identifier: REGULATORY_ACCOUNT_MAPPING
+        columns:
+          - name: mapping_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
+      - name: income_statement_line
+        identifier: INCOME_STATEMENT_LINE
+        columns:
+          - name: income_line_id
+            tests:
+              - not_null:
+                  config:
+                    severity: warn
+          - name: _loaded_at
+            tests:
+              - not_null
