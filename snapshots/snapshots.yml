@@ -1,0 +1,29 @@
+
+version: 2
+
+snapshots:
+  - name: snap_member
+    description: >
+      dbt snapshot of VALID members from STG_MEMBER_MASTER,
+      versioned on _ROW_HASH.
+
+    columns:
+      - name: member_id
+        data_tests:
+          - not_null
+
+      - name: member_scd_id
+        data_tests:
+          - unique
+          - not_null
+
+      - name: effective_from
+        data_tests:
+          - not_null
+
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - member_id
+              - effective_from

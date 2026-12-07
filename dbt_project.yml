@@ -31,3 +31,31 @@ models:
       +incremental_strategy: merge
       +on_schema_change: append_new_columns
       +tags: ["staging"]
+    edw:
+      +database: CU_EDW
+      +schema: EDW
+      +materialized: incremental
+      +incremental_strategy: merge
+      +on_schema_change: append_new_columns
+      +tags: ["edw"]
+    marts:
+      +database: CU_MARTS
+      +materialized: incremental
+      +incremental_strategy: delete+insert
+      +on_schema_change: append_new_columns
+      +tags: ["marts"]
+      lending:
+        +schema: LENDING
+      member:
+        +schema: MEMBER
+      risk:
+        +schema: RISK
+      finance:
+        +schema: FINANCE
+      regulatory:
+        +schema: REGULATORY    
+snapshots:
+  Credit-union-and-regulatory:
+    +database: CU_EDW
+    +schema: EDW
+    +tags: ["edw", "snapshot"]
