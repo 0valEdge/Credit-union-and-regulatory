@@ -4,7 +4,8 @@
     unique_key='snapshot_date',
     full_refresh=false
 ) }}
-{# Daily snapshot: re-running on the same day replaces that day's rows; history is kept (full_refresh disabled). #}
+{# Daily snapshot, taken only when staging has new/updated rows since the last snapshot (snapshot_has_changes).
+   Re-running the same day after new changes replaces that day's rows; history is kept (full_refresh disabled). #}
 
 with chargeoffs as (
 
@@ -71,7 +72,8 @@ select
     u.risk_grade as latest_risk_grade,
     iff(u.risk_grade in ('D', 'E'), 1, 0) as is_high_risk_grade,
     ca.collection_status as latest_collection_status,
-    current_timestamp()::timestamp_ntz as etl_loaded_at
+    current_timestamp()::timestamp_ntz as etl_loaded_at,
+    {{ staging_max_loaded_at() }} as _src_loaded_at
 from {{ ref('stg_loan_account') }} l
 left join chargeoffs c on c.loan_id = l.loan_id
 left join recoveries r on r.loan_id = l.loan_id
@@ -79,3 +81,4 @@ left join scores s on s.member_id = l.member_id
 left join collections ca on ca.loan_id = l.loan_id
 left join decisions u on u.application_id = l.application_id
 where l._dq_status = 'VALID'
+  and {{ snapshot_has_changes() }}

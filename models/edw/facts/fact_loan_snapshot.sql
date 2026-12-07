@@ -4,7 +4,8 @@
     unique_key='snapshot_date',
     full_refresh=false
 ) }}
-{# Daily snapshot: re-running on the same day replaces that day's rows; history is kept (full_refresh disabled). #}
+{# Daily snapshot, taken only when staging has new/updated rows since the last snapshot (snapshot_has_changes).
+   Re-running the same day after new changes replaces that day's rows; history is kept (full_refresh disabled). #}
 
 with payments as (
 
@@ -53,9 +54,11 @@ select
     p.last_payment_date,
     coalesce(p.principal_paid, 0) as lifetime_principal_paid,
     coalesce(s.unpaid, 0) as unpaid_scheduled_amount,
-    current_timestamp()::timestamp_ntz as etl_loaded_at
+    current_timestamp()::timestamp_ntz as etl_loaded_at,
+    {{ staging_max_loaded_at() }} as _src_loaded_at
 from {{ ref('stg_loan_account') }} l
 left join payments p on p.loan_id = l.loan_id
 left join schedule s on s.loan_id = l.loan_id
 left join {{ ref('dim_member') }} dm on dm.member_id = l.member_id and dm.is_current
 where l._dq_status = 'VALID'
+  and {{ snapshot_has_changes() }}

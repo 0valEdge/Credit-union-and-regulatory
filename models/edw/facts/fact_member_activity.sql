@@ -4,7 +4,8 @@
     unique_key='snapshot_date',
     full_refresh=false
 ) }}
-{# Daily snapshot: re-running on the same day replaces that day's rows; history is kept (full_refresh disabled). #}
+{# Daily snapshot, taken only when staging has new/updated rows since the last snapshot (snapshot_has_changes).
+   Re-running the same day after new changes replaces that day's rows; history is kept (full_refresh disabled). #}
 
 with accounts as (
 
@@ -80,7 +81,8 @@ select
     coalesce(g.sessions_365d, 0) as digital_sessions_365d,
     coalesce(l.loans, 0) as open_loan_count,
     coalesce(l.loan_bal, 0) as loan_balance,
-    current_timestamp()::timestamp_ntz as etl_loaded_at
+    current_timestamp()::timestamp_ntz as etl_loaded_at,
+    {{ staging_max_loaded_at() }} as _src_loaded_at
 from {{ ref('stg_member_master') }} m
 left join accounts a on a.member_id = m.member_id
 left join txns t on t.member_id = m.member_id
@@ -89,3 +91,4 @@ left join crm c on c.member_id = m.member_id
 left join loans l on l.member_id = m.member_id
 left join {{ ref('dim_member') }} dm on dm.member_id = m.member_id and dm.is_current
 where m._dq_status = 'VALID'
+  and {{ snapshot_has_changes() }}
