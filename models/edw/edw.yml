@@ -1,0 +1,398 @@
+
+version: 2
+
+models:
+  - name: dim_date
+    description: "Calendar dimension 2015-01-01 onward (7,670 days); only new dates are added."
+    columns:
+      - name: date_key
+        data_tests:
+          - unique
+          - not_null
+      - name: full_date
+        data_tests:
+          - not_null
+
+  - name: dim_member
+    description: "Member dimension (SCD Type 2), view over the dbt snapshot SNAP_MEMBER. One current version per member."
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - member_id
+              - effective_from
+    columns:
+      - name: member_sk
+        data_tests:
+          - unique
+          - not_null
+      - name: member_id
+        data_tests:
+          - not_null
+      - name: row_hash
+        data_tests:
+          - not_null
+      - name: effective_from
+        data_tests:
+          - not_null
+      - name: is_current
+        data_tests:
+          - not_null
+      - name: member_scd_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_account
+    description: "Share/deposit account dimension."
+    columns:
+      - name: account_id
+        data_tests:
+          - unique
+          - not_null
+      - name: account_key
+        data_tests:
+          - unique
+          - not_null
+      - name: member_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_member')
+                field: member_id
+              config:
+                severity: warn
+
+  - name: dim_loan
+    description: "Loan dimension."
+    columns:
+      - name: loan_id
+        data_tests:
+          - unique
+          - not_null
+      - name: loan_key
+        data_tests:
+          - unique
+          - not_null
+      - name: member_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_member')
+                field: member_id
+              config:
+                severity: warn
+
+  - name: dim_loan_product
+    description: "Distinct loan types."
+    columns:
+      - name: loan_product_key
+        data_tests:
+          - unique
+          - not_null
+      - name: loan_product_code
+        data_tests:
+          - unique
+          - not_null
+      - name: product_family
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - LENDING
+
+  - name: dim_account_product
+    description: "Distinct deposit product types."
+    columns:
+      - name: account_product_key
+        data_tests:
+          - unique
+          - not_null
+      - name: account_product_code
+        data_tests:
+          - unique
+          - not_null
+      - name: product_family
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - DEPOSIT
+
+  - name: dim_gl_account
+    description: "General ledger account dimension."
+    columns:
+      - name: gl_account_id
+        data_tests:
+          - unique
+          - not_null
+      - name: gl_account_key
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_campaign
+    description: "Marketing campaign dimension."
+    columns:
+      - name: campaign_id
+        data_tests:
+          - unique
+          - not_null
+      - name: campaign_key
+        data_tests:
+          - unique
+          - not_null
+
+  - name: fact_loan_snapshot
+    description: "Daily loan portfolio snapshot."
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - snapshot_date
+              - loan_id
+    columns:
+      - name: snapshot_date
+        data_tests:
+          - not_null
+      - name: loan_id
+        data_tests:
+          - not_null
+      - name: total_receivable
+        data_tests:
+          - not_null
+      - name: delinquency_bucket
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - CURRENT
+                  - DPD_30_59
+                  - DPD_60_89
+                  - NONPERFORMING
+      - name: loan_product_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_loan_product')
+                field: loan_product_key
+              config:
+                severity: warn
+      - name: member_sk
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_member')
+                field: member_sk
+              config:
+                severity: warn
+
+  - name: fact_member_activity
+    description: "Daily member engagement snapshot."
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - snapshot_date
+              - member_id
+    columns:
+      - name: snapshot_date
+        data_tests:
+          - not_null
+      - name: member_id
+        data_tests:
+          - not_null
+      - name: member_sk
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_member')
+                field: member_sk
+              config:
+                severity: warn
+
+  - name: fact_deposit_snapshot
+    description: "Daily deposit account snapshot."
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - snapshot_date
+              - account_id
+    columns:
+      - name: snapshot_date
+        data_tests:
+          - not_null
+      - name: account_id
+        data_tests:
+          - not_null
+      - name: calc_available_balance
+        data_tests:
+          - not_null
+      - name: account_product_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_account_product')
+                field: account_product_key
+              config:
+                severity: warn
+      - name: member_sk
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_member')
+                field: member_sk
+              config:
+                severity: warn
+
+  - name: fact_credit_risk
+    description: "Daily credit risk snapshot per loan."
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - snapshot_date
+              - loan_id
+    columns:
+      - name: snapshot_date
+        data_tests:
+          - not_null
+      - name: loan_id
+        data_tests:
+          - not_null
+      - name: net_chargeoff_amount
+        data_tests:
+          - not_null
+
+  - name: fact_loan_payment
+    description: "Loan payments (VALID only)."
+    columns:
+      - name: payment_id
+        data_tests:
+          - unique
+          - not_null
+      - name: loan_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_loan')
+                field: loan_id
+              config:
+                severity: warn
+      - name: payment_date
+        data_tests:
+          - not_null
+      - name: payment_date_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+              config:
+                severity: warn
+
+  - name: fact_account_transaction
+    description: "Deposit account transactions."
+    columns:
+      - name: transaction_id
+        data_tests:
+          - unique
+          - not_null
+      - name: account_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_account')
+                field: account_id
+              config:
+                severity: warn
+      - name: posting_date_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+              config:
+                severity: warn
+
+  - name: fact_loan_origination
+    description: "Application → decision → funding funnel."
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - application_id
+              - loan_id
+    columns:
+      - name: application_id
+        data_tests:
+          - not_null
+      - name: is_approved
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - 0
+                  - 1
+      - name: is_funded
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - 0
+                  - 1
+
+  - name: fact_loan_profitability
+    description: "Per-loan profitability."
+    columns:
+      - name: loan_id
+        data_tests:
+          - unique
+          - not_null
+      - name: net_profit
+        data_tests:
+          - not_null
+
+  - name: fact_gl_balance
+    description: "GL ending balances by reporting date."
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - reporting_date
+              - gl_account_id
+    columns:
+      - name: reporting_date
+        data_tests:
+          - not_null
+      - name: gl_account_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_gl_account')
+                field: gl_account_id
+              config:
+                severity: warn
+
+  - name: fact_regulatory_balance
+    description: "Regulatory line items aggregated from mapped GL balances."
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - reporting_date
+              - regulatory_item_code
+    columns:
+      - name: reporting_date
+        data_tests:
+          - not_null
+      - name: regulatory_item_code
+        data_tests:
+          - not_null
+      - name: reported_amount
+        data_tests:
+          - not_null

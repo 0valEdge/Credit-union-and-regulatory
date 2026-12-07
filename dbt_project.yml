@@ -31,3 +31,16 @@ models:
       +incremental_strategy: merge
       +on_schema_change: append_new_columns
       +tags: ["staging"]
+    edw:
+      +database: CU_EDW
+      +schema: EDW
+      +materialized: incremental
+      +incremental_strategy: merge
+      +on_schema_change: append_new_columns
+      +tags: ["edw"]
+
+snapshots:
+  Credit-union-and-regulatory:
+    +database: CU_EDW
+    +schema: EDW
+    +tags: ["edw", "snapshot"]
