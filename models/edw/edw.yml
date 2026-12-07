@@ -14,7 +14,7 @@ models:
           - not_null
 
   - name: dim_member
-    description: "Member dimension (SCD Type 2), view over the dbt snapshot SNAP_MEMBER. One current version per member."
+    description: "Member dimension (SCD Type 2), table rebuilt from the dbt snapshot SNAP_MEMBER. One current version per member."
     data_tests:
       - unique_combination_of_columns:
           arguments:
@@ -98,8 +98,7 @@ models:
         data_tests:
           - accepted_values:
               arguments:
-                values:
-                  - LENDING
+                values: ['LENDING']
 
   - name: dim_account_product
     description: "Distinct deposit product types."
@@ -116,8 +115,7 @@ models:
         data_tests:
           - accepted_values:
               arguments:
-                values:
-                  - DEPOSIT
+                values: ['DEPOSIT']
 
   - name: dim_gl_account
     description: "General ledger account dimension."
@@ -334,16 +332,12 @@ models:
         data_tests:
           - accepted_values:
               arguments:
-                values:
-                  - 0
-                  - 1
+                values: [0, 1]
       - name: is_funded
         data_tests:
           - accepted_values:
               arguments:
-                values:
-                  - 0
-                  - 1
+                values: [0, 1]
 
   - name: fact_loan_profitability
     description: "Per-loan profitability."

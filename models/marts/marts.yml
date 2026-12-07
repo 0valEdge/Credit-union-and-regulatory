@@ -1,0 +1,133 @@
+
+version: 2
+
+models:
+  - name: mart_loan_portfolio
+    description: Loan portfolio aggregated by snapshot date, loan type, status, DPD bucket and flags.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [snapshot_date, loan_type, loan_status, dpd_bucket, nonaccrual_flag, charged_off_flag]
+    columns:
+      - name: snapshot_date
+        data_tests: [not_null]
+      - name: dpd_bucket
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [CURRENT, DPD_1_29, DPD_30_59, DPD_60_89, DPD_90_PLUS]
+      - name: loan_count
+        data_tests: [not_null]
+
+  - name: mart_credit_risk
+    description: Credit risk distribution by snapshot date, DPD, score band, score age, risk grade and collection status.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [snapshot_date, loan_type, dpd_bucket, nonaccrual_flag, charged_off_flag, credit_score_band, score_age_bucket, risk_grade, collection_status]
+    columns:
+      - name: snapshot_date
+        data_tests: [not_null]
+      - name: dpd_bucket
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [CURRENT, DPD_1_29, DPD_30_59, DPD_60_89, DPD_90_PLUS]
+      - name: credit_score_band
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['NO_SCORE', 'BELOW_600', '600_679', '680_739', '740_PLUS']
+      - name: score_age_bucket
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [NO_SCORE, DAYS_0_180, DAYS_181_365, OVER_365]
+      - name: risk_grade
+        data_tests: [not_null]
+      - name: collection_status
+        data_tests: [not_null]
+
+  - name: mart_member_activity
+    description: Member engagement per snapshot date.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [snapshot_date, member_id]
+    columns:
+      - name: snapshot_date
+        data_tests: [not_null]
+      - name: member_id
+        data_tests: [not_null]
+
+  - name: mart_member_360
+    description: Member 360 view per snapshot date (balances, activity, credit score, interest, consent).
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [snapshot_date, member_id]
+    columns:
+      - name: snapshot_date
+        data_tests: [not_null]
+      - name: member_id
+        data_tests: [not_null]
+
+  - name: mart_deposit_liquidity
+    description: Deposit account balances and holds per snapshot date.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [snapshot_date, account_id]
+    columns:
+      - name: snapshot_date
+        data_tests: [not_null]
+      - name: account_id
+        data_tests: [not_null]
+
+  - name: mart_loan_origination
+    description: Monthly origination funnel by channel and risk grade.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [application_month, application_channel, risk_grade]
+    columns:
+      - name: application_month
+        data_tests: [not_null]
+      - name: application_count
+        data_tests: [not_null]
+
+  - name: mart_loan_profitability
+    description: Loan profitability by loan type, stamped with the snapshot date it was taken.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [snapshot_date, loan_type]
+    columns:
+      - name: snapshot_date
+        data_tests: [not_null]
+
+  - name: mart_executive_finance
+    description: GL ending balances with account descriptions for executive reporting.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [reporting_date, gl_account_id]
+    columns:
+      - name: reporting_date
+        data_tests: [not_null]
+      - name: gl_account_id
+        data_tests: [not_null]
+
+  - name: mart_ncua_5300
+    description: NCUA 5300 regulatory line items with subledger reconciliation amounts.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [reporting_date, regulatory_item_code]
+    columns:
+      - name: reporting_date
+        data_tests: [not_null]
+      - name: regulatory_item_code
+        data_tests: [not_null]
+      - name: reported_amount
+        data_tests: [not_null]

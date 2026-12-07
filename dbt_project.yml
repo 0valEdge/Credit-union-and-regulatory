@@ -53,8 +53,7 @@ models:
       finance:
         +schema: FINANCE
       regulatory:
-        +schema: REGULATORY
-
+        +schema: REGULATORY    
 snapshots:
   Credit-union-and-regulatory:
     +database: CU_EDW

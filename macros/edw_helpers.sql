@@ -7,9 +7,23 @@
     {%- endif -%}
 {%- endmacro %}
 
-{# High-water mark of staging load time already processed into this EDW table #}
+{#
+  High-water mark of staging load time already processed into this table.
+  If the existing table has no _SRC_LOADED_AT column yet (created before it was added),
+  everything is treated as new for this run; on_schema_change then adds the column.
+#}
 {% macro edw_watermark() -%}
-    (select coalesce(max(_src_loaded_at), '1900-01-01'::timestamp) from {{ this }})
+    {%- set has_col = false -%}
+    {%- if execute and is_incremental() -%}
+        {%- for col in adapter.get_columns_in_relation(this) -%}
+            {%- if col.name | upper == '_SRC_LOADED_AT' -%}{%- set has_col = true -%}{%- endif -%}
+        {%- endfor -%}
+    {%- endif -%}
+    {%- if has_col -%}
+        (select coalesce(max(wm._src_loaded_at), '1900-01-01'::timestamp) from {{ this }} wm)
+    {%- else -%}
+        '1900-01-01'::timestamp
+    {%- endif -%}
 {%- endmacro %}
 
 {# Latest load time across ALL staging tables: the shared "has anything changed?" signal. #}
